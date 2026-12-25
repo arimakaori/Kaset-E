@@ -55,6 +55,7 @@ pub mod remote_config;
 pub mod resolver;
 pub mod seasonal_event;
 pub mod state;
+pub mod statistik_gambar;
 pub mod sync_guard;
 pub mod unduh;
 pub mod warna_cover;

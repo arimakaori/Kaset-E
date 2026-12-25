@@ -187,6 +187,29 @@ pub fn ekspor_kartu_png(root: &mut Root) {
     crate::files::save_recap_png(root.pick_queue.clone(), rekap, nama_profil);
 }
 
+/// Render gambar ringkasan statistik untuk rentang aktif lalu buka dialog
+/// simpan PNG (lebar tetap 1080 px, bahasa mengikuti aplikasi).
+pub fn unduh_gambar_png(root: &mut Root) {
+    let bahasa = root.bahasa_aktif();
+    let sekarang_ms = kaset_core::clock::trusted_now_ms(&root.state.db);
+    match kaset_core::statistik_gambar::siapkan(
+        &root.state.db,
+        root.stats_range,
+        bahasa,
+        ofset_lokal(),
+        sekarang_ms,
+    ) {
+        Ok(spek) => crate::files::export_stats_png(root.pick_queue.clone(), spek, bahasa),
+        Err(e) => root.show_toast(
+            format!(
+                "{}: {e}",
+                kaset_core::i18n::teks(bahasa, kaset_core::i18n::Kunci::GagalMemuat)
+            ),
+            ToastKind::Danger,
+        ),
+    }
+}
+
 pub fn reset(root: &mut Root) {
     match kaset_core::db::listen::hapus_semua(&root.state.db) {
         Ok(n) => {
@@ -369,6 +392,23 @@ pub fn render(root: &Root, cx: &mut Context<Root>) -> gpui::Stateful<Div> {
                                 cx.notify();
                             },
                         )))
+                        .when(!root.stats_arsip_mode, |el| {
+                            el.child(
+                                ui::ghost(
+                                    "stat-unduh-gambar",
+                                    kaset_core::i18n::teks(
+                                        root.bahasa_aktif(),
+                                        kaset_core::i18n::Kunci::UnduhGambar,
+                                    ),
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _w, cx| {
+                                        unduh_gambar_png(this);
+                                        cx.notify();
+                                    },
+                                )),
+                            )
+                        })
                         .child(ui::ghost("stat-impor", "IMPOR DATA").on_click(cx.listener(
                             |this, _, _w, cx| {
                                 crate::files::open_stats(this.pick_queue.clone());

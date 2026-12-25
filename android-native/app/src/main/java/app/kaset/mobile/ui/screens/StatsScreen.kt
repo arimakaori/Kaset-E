@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kaset.mobile.audio.PlaybackUiState
 import app.kaset.mobile.data.RecapCardExporter
+import app.kaset.mobile.data.StatsCardExporter
 import app.kaset.mobile.data.bacaTeks
 import app.kaset.mobile.kasetcore.AndroidListeningStats
 import app.kaset.mobile.kasetcore.AndroidTopTrack
@@ -268,6 +269,34 @@ fun StatsScreen(model: KasetAppModel, state: PlaybackUiState) {
                         Text(fmtDur(a.totalMs), style = Mono10, color = KasetInkMuted)
                     }
                 }
+            }
+
+            if (!modeArsip) {
+                Spacer(Modifier.height(18.dp))
+                KasetButton(
+                    I18n.t("UnduhGambar", "UNDUH GAMBAR"),
+                    onClick = {
+                        model.eksporStatistikPng { hasil ->
+                            hasil.onSuccess { png ->
+                                StatsCardExporter.share(
+                                    context = context,
+                                    fileName = png.fileName,
+                                    bytes = png.bytes,
+                                    chooserTitle = I18n.t(
+                                        "StatGambarBagikan",
+                                        "Bagikan gambar statistik",
+                                    ),
+                                ).onFailure {
+                                    model.laporGalat(
+                                        it.message ?: I18n.t("GagalMenyimpan", "Gagal menyimpan"),
+                                    )
+                                }
+                            }.onFailure { model.laporGalat(model.pesanError(it)) }
+                        }
+                    },
+                    kecil = true,
+                    aksen = true,
+                )
             }
 
             Spacer(Modifier.height(18.dp))

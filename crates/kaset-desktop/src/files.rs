@@ -190,6 +190,41 @@ pub fn save_recap_png(
         });
 }
 
+/// Dialog simpan gambar statistik mendengar (PNG 1080px). Render di worker
+/// thread ber-stack 8 MB; nama berkas, judul dialog, dan label filter
+/// mengikuti bahasa aplikasi.
+pub fn export_stats_png(
+    q: PickQueue,
+    spek: kaset_core::statistik_gambar::GambarStatistik,
+    bahasa: kaset_core::i18n::Bahasa,
+) {
+    let nama_berkas = spek.nama_berkas.clone();
+    let judul =
+        kaset_core::i18n::teks(bahasa, kaset_core::i18n::Kunci::StatGambarDialogSimpan).to_string();
+    let filter = kaset_core::i18n::teks(bahasa, kaset_core::i18n::Kunci::GambarPng).to_string();
+    let _ = std::thread::Builder::new()
+        .name("stats-export".into())
+        .stack_size(8 * 1024 * 1024)
+        .spawn(move || {
+            let Some(path) = rfd::FileDialog::new()
+                .set_title(judul)
+                .add_filter(filter, &["png"])
+                .set_file_name(&nama_berkas)
+                .save_file()
+            else {
+                return;
+            };
+            let hasil = kaset_core::statistik_gambar::render_gambar_png(&spek, bahasa)
+                .map_err(|e| format!("gagal merender gambar statistik: {e}"))
+                .and_then(|bytes| {
+                    std::fs::write(&path, bytes)
+                        .map(|_| path)
+                        .map_err(|e| format!("gagal menulis berkas PNG: {e}"))
+                });
+            push(&q, PickResult::SavedText(hasil));
+        });
+}
+
 /// Simpan Stiker Kutipan Lirik C-60 (PNG 1080px).
 pub fn export_quote_png(q: PickQueue, spec: kaset_core::quote_card::QuoteCardSpec) {
     let nama_berkas = kaset_core::quote_card::safe_filename_slug(&spec.title);

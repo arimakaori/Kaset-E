@@ -60,6 +60,15 @@ pub struct AndroidListeningStats {
     pub event_rows: i64,
 }
 
+/// Gambar statistik PNG (lebar 1080 px) siap tulis/bagikan.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AndroidStatsPng {
+    /// Nama berkas yang disarankan, mis. `Kaset-Stats-semua-2026-12-25.png`.
+    pub file_name: String,
+    /// Isi berkas PNG.
+    pub bytes: Vec<u8>,
+}
+
 /// Rekap mendengar untuk satu bulan kalender lokal (`YYYY-MM`).
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct MonthlyRecapDto {
@@ -252,6 +261,28 @@ impl KasetCoreHandle {
         )
         .map_err(FfiError::from)?;
         Ok(peta_statistik(rentang, st))
+    }
+
+    /// Render gambar ringkasan statistik (PNG 1080 px, tema gelap Kaset) untuk
+    /// satu rentang waktu. Bahasa `id`/`en` menentukan label dan nama berkas.
+    pub fn export_stats_png(
+        &self,
+        range: String,
+        lang: String,
+    ) -> Result<AndroidStatsPng, FfiError> {
+        let rentang = rentang_dari_str(&range);
+        let bahasa = Bahasa::dari_str(&lang);
+        let ofset = chrono::Local::now().offset().local_minus_utc() / 60;
+        let sekarang_ms = kaset_core::clock::trusted_now_ms(&self.state.db);
+        let (bytes, file_name) = kaset_core::statistik_gambar::ekspor_png(
+            &self.state.db,
+            rentang,
+            bahasa,
+            ofset,
+            sekarang_ms,
+        )
+        .map_err(FfiError::from)?;
+        Ok(AndroidStatsPng { file_name, bytes })
     }
 
     /// Ekspor seluruh event mendengar (maks 2000 terbaru) ke JSON.
@@ -538,6 +569,23 @@ mod tests {
         let (_d, h) = handle();
         let err = h.import_stats_json("{bukan json".into()).unwrap_err();
         assert!(err.to_string().contains("JSON"));
+    }
+
+    #[test]
+    fn ekspor_gambar_statistik_png() {
+        let (_d, h) = handle();
+        let png = h.export_stats_png("all".into(), "id".into()).unwrap();
+        assert!(png.file_name.starts_with("Kaset-Stats-semua-"));
+        assert!(png.file_name.ends_with(".png"));
+        assert_eq!(&png.bytes[..8], b"\x89PNG\r\n\x1a\n");
+        let lebar =
+            u32::from_be_bytes([png.bytes[16], png.bytes[17], png.bytes[18], png.bytes[19]]);
+        assert_eq!(lebar, 1080);
+        assert!(png.bytes.len() > 5_000);
+
+        let en = h.export_stats_png("week".into(), "en".into()).unwrap();
+        assert!(en.file_name.starts_with("Kaset-Stats-minggu-"));
+        assert_eq!(&en.bytes[..4], b"\x89PNG");
     }
 
     #[test]
