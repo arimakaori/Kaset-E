@@ -40,6 +40,7 @@ pub mod http_client;
 pub mod i18n;
 pub mod import;
 pub mod lyrics;
+pub mod menu_lagu;
 pub mod models;
 pub mod offline;
 pub mod paths;

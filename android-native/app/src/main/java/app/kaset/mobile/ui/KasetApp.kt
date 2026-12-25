@@ -44,6 +44,7 @@ import app.kaset.mobile.data.KasetRepository
 import app.kaset.mobile.kasetcore.AndroidAudioSettings
 import app.kaset.mobile.kasetcore.AndroidPlaylist
 import app.kaset.mobile.kasetcore.AndroidTrack
+import app.kaset.mobile.kasetcore.umpanBalikMenu
 import app.kaset.mobile.ui.player.LyricsPanel
 import app.kaset.mobile.ui.player.QueueSheet
 import app.kaset.mobile.ui.player.RelatedSheet
@@ -146,6 +147,24 @@ fun KasetApp() {
         }
     }
 
+    // Umpan balik singkat aksi menu Walkman (Fitur 4). Teks berasal dari
+    // kaset-core lewat `umpanBalikMenu` supaya ID/EN tetap satu sumber.
+    fun beriUmpan(pesan: String) {
+        if (pesan.isBlank()) return
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(message = pesan, duration = SnackbarDuration.Short)
+        }
+    }
+    fun umpanMenu(aksi: String, pelengkap: String? = null): String {
+        val dasar = umpanBalikMenu(I18n.code, aksi)
+        return when {
+            dasar.isBlank() -> ""
+            pelengkap.isNullOrBlank() -> dasar
+            else -> "$dasar: $pelengkap"
+        }
+    }
+
     var tab by remember { mutableStateOf("HOME") }
     var walkman by remember { mutableStateOf(false) }
     var antrean by remember { mutableStateOf(false) }
@@ -153,6 +172,9 @@ fun KasetApp() {
     var detail by remember { mutableStateOf<AndroidPlaylist?>(null) }
     var terkait by remember { mutableStateOf<AndroidTrack?>(null) }
     var audioEngine by remember { mutableStateOf(false) }
+    // Menu aksi lagu dari Walkman (Fitur 4) + pemilih playlist-nya.
+    var menuWalkman by remember { mutableStateOf<AndroidTrack?>(null) }
+    var pilihUntukWalkman by remember { mutableStateOf<AndroidTrack?>(null) }
 
     // Suara mekanik dek (opsional, default mati): hanya untuk ketukan pengguna
     // di dalam aplikasi, bukan auto-next.
@@ -204,15 +226,21 @@ fun KasetApp() {
 
     // Ganti tab atau buka/tutup overlay → lepas fokus field di belakangnya.
     LepaskanFokus(
-        listOf(tab, detail?.id, walkman, antrean, terkait?.videoId, lirik, audioEngine, model.artisDibuka),
+        listOf(
+            tab, detail?.id, walkman, antrean, terkait?.videoId, lirik, audioEngine, model.artisDibuka,
+            menuWalkman?.videoId, pilihUntukWalkman?.videoId,
+        ),
     )
 
     // Back sistem: tutup lapisan paling atas dulu, baru keluar aplikasi.
     BackHandler(
-        enabled = model.artisDibuka != null || audioEngine || terkait != null || lirik || antrean ||
-            walkman || detail != null || tab != "HOME",
+        enabled = model.artisDibuka != null || audioEngine || pilihUntukWalkman != null ||
+            menuWalkman != null || terkait != null || lirik || antrean || walkman ||
+            detail != null || tab != "HOME",
     ) {
         when {
+            pilihUntukWalkman != null -> pilihUntukWalkman = null
+            menuWalkman != null -> menuWalkman = null
             model.artisDibuka != null -> model.tutupArtis()
             audioEngine -> audioEngine = false
             terkait != null -> {
@@ -340,7 +368,7 @@ fun KasetApp() {
                 WalkmanSheet(
                     state = state,
                     liked = liked,
-                    onClose = { walkman = false },
+                    onClose = { walkman = false; menuWalkman = null },
                     onToggle = putarJeda,
                     onNext = lompatBerikut,
                     onPrev = lompatSebelum,
@@ -348,6 +376,7 @@ fun KasetApp() {
                     onShuffleMode = { playback.setShuffleMode(it) },
                     onRepeat = { playback.setRepeat(it) },
                     onLike = { track?.let { model.toggleSuka(it) } },
+                    onMenu = { state.sebagaiTrack()?.let { menuWalkman = it } },
                     onQueue = { antrean = true },
                     onLyrics = { lirik = true },
                     onSleep = { playback.setSleepTimer(it) },
@@ -542,6 +571,82 @@ fun KasetApp() {
                     )
                 }
             }
+        }
+
+        // Menu aksi lagu dari pemutar penuh Walkman (Fitur 4). Komponen yang
+        // sama dengan menu Cari/Beranda/Pustaka/Profil Artis; urutan dan label
+        // dihitung di kaset-core. "Lagu terkait"/"Lihat artis" menutup menu +
+        // Walkman lalu membuka tujuan tanpa merusak tab/detail di belakangnya.
+        val menuW = menuWalkman
+        if (menuW != null) {
+            val (statusOffline, aksiUnduh, aksiBatal) = model.offline.pasangMenu(menuW)
+            TrackMenuSheet(
+                track = menuW,
+                liked = model.likedIds.contains(menuW.videoId),
+                onDismiss = { menuWalkman = null },
+                onPlayNext = {
+                    model.putarBerikutnya(menuW)
+                    beriUmpan(umpanMenu("putar_berikutnya"))
+                },
+                onQueue = {
+                    model.tambahKeAntrean(menuW)
+                    beriUmpan(umpanMenu("tambah_ke_antrean"))
+                },
+                onPlaylist = {
+                    pilihUntukWalkman = menuW
+                    menuWalkman = null
+                },
+                onLike = {
+                    val tadiSuka = model.likedIds.contains(menuW.videoId)
+                    model.toggleSuka(menuW)
+                    beriUmpan(umpanMenu(if (tadiSuka) "hapus_dari_suka" else "suka"))
+                },
+                offlineStatus = statusOffline,
+                onUnduh = {
+                    aksiUnduh()
+                    beriUmpan(umpanMenu("unduh_offline"))
+                },
+                onBatalUnduh = {
+                    aksiBatal()
+                    beriUmpan(umpanMenu("batalkan_unduhan"))
+                },
+                onHapusUnduhan = {
+                    aksiBatal()
+                    beriUmpan(umpanMenu("hapus_unduhan"))
+                },
+                onRelated = {
+                    menuWalkman = null
+                    walkman = false
+                    terkait = menuW
+                },
+                onArtis = {
+                    menuWalkman = null
+                    walkman = false
+                    model.bukaArtis(menuW.artist)
+                },
+                laguAktif = state.videoId == menuW.videoId,
+            )
+        }
+        val untukWalkman = pilihUntukWalkman
+        if (untukWalkman != null) {
+            PilihPlaylistDialog(
+                playlists = model.playlists,
+                onPick = { pl ->
+                    model.tambahLaguKePlaylist(pl.id, untukWalkman)
+                    pilihUntukWalkman = null
+                    beriUmpan(umpanMenu("tambah_ke_playlist", pl.name))
+                },
+                onDismiss = { pilihUntukWalkman = null },
+                onBuatBaru = {
+                    model.buatPlaylist("Playlist ${model.playlists.size + 1}") { hasil ->
+                        hasil.onSuccess { pl ->
+                            model.tambahLaguKePlaylist(pl.id, untukWalkman)
+                            beriUmpan(umpanMenu("tambah_ke_playlist", pl.name))
+                        }
+                    }
+                    pilihUntukWalkman = null
+                },
+            )
         }
 
         // Konfirmasi "Bersihkan Non-Musik": pratinjau entri sebelum dihapus.

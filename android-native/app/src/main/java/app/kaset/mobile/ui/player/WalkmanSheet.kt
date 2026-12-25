@@ -109,6 +109,7 @@ fun WalkmanSheet(
     onShuffleMode: (String) -> Unit,
     onRepeat: (String) -> Unit,
     onLike: () -> Unit,
+    onMenu: () -> Unit,
     onQueue: () -> Unit,
     onLyrics: () -> Unit,
     onSleep: (Long) -> Unit,
@@ -458,12 +459,24 @@ fun WalkmanSheet(
                         if (liked) "Hapus dari favorit" else "Favoritkan",
                         { ketuk(); onLike() },
                         tint = if (liked) KasetDanger else KasetInkMuted,
-                        size = 44.dp,
+                        size = 48.dp,
                         modifier = Modifier.graphicsLayer {
                             scaleX = heartScale.value
                             scaleY = heartScale.value
                         },
                     )
+                    // Tombol tiga titik di baris judul (Fitur 4): target 48dp,
+                    // konten dekoratif ikon diberi deskripsi lewat label IconBtn.
+                    if (state.videoId != null) {
+                        IconBtn(
+                            KasetIcons.More,
+                            I18n.t("AksiLagu"),
+                            { ketuk(); onMenu() },
+                            tint = KasetInkMuted,
+                            size = 48.dp,
+                            iconSize = 20.dp,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(8.dp))

@@ -679,7 +679,7 @@ fun PlaylistDetailScreen(
                             aksi = {
                                 IconBtn(
                                     KasetIcons.More,
-                                    "Aksi lagu",
+                                    I18n.t("AksiLagu"),
                                     { menuTrack = t },
                                     tint = KasetInkMuted,
                                     size = 40.dp,
@@ -716,6 +716,7 @@ fun PlaylistDetailScreen(
                 model.hapusLaguDariPlaylist(playlist.id, menu.videoId)
                 versi++
             },
+            laguAktif = state.videoId == menu.videoId,
         )
     }
 

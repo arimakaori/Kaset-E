@@ -252,7 +252,7 @@ fun ArtistSheet(
                             aksi = {
                                 IconBtn(
                                     KasetIcons.More,
-                                    I18n.p("Aksi lagu ${t.title}", "Track actions ${t.title}"),
+                                    "${I18n.t("AksiLagu")} ${t.title}",
                                     { menuTrack = t },
                                     tint = KasetInkMuted,
                                     size = 40.dp,
@@ -286,6 +286,7 @@ fun ArtistSheet(
             onUnduh = aksiUnduh,
             onBatalUnduh = aksiBatal,
             onHapusUnduhan = aksiBatal,
+            laguAktif = state.videoId == menu.videoId,
         )
     }
 
