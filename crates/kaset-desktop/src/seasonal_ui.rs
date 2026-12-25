@@ -524,9 +524,10 @@ fn nama_tampil(root: &Root) -> String {
         .unwrap_or_else(|| "KASET LISTENER".to_string())
 }
 
+type SlotEvent = OnceLock<Mutex<Option<(Instant, Option<ActiveSeasonalEvent>)>>>;
+
 static CACHE_BORDER: OnceLock<Mutex<Option<Option<String>>>> = OnceLock::new();
-static CACHE_EVENT: OnceLock<Mutex<Option<(Instant, Option<ActiveSeasonalEvent>)>>> =
-    OnceLock::new();
+static CACHE_EVENT: SlotEvent = OnceLock::new();
 
 /// Bersihkan cache in-memory border & event aktif (dipanggil saat border/setelan/quest berubah).
 pub fn invalidasi_cache_seasonal() {

@@ -744,6 +744,8 @@ fn render_picker(
     c
 }
 
+// Callback dan state input diteruskan terpisah agar pemanggil tetap ringkas.
+#[allow(clippy::too_many_arguments)]
 fn input_box(
     id: &str,
     value: &str,

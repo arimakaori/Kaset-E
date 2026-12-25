@@ -1218,7 +1218,7 @@ mod tests {
         let day_h_2228_wib = ymd_to_ms(2026, 12, 18) + (3 * 3_600_000) + (28 * 60_000);
         insert_listen(&db, "v1", day_h_2228_wib - 10 * 60_000, 6 * 60_000);
         insert_listen(&db, "v2", day_h_2228_wib - 5 * 60_000, 5 * 60_000);
-        insert_listen(&db, "v3", day_h_2228_wib - 1 * 60_000, 5 * 60_000);
+        insert_listen(&db, "v3", day_h_2228_wib - 60_000, 5 * 60_000);
         record_daily_interaction(&db, day_h_2228_wib, tz_wib).expect("record interaction hari H");
 
         let r_hari_h = evaluate_seasonal_events(&db, day_h_2228_wib, tz_wib, "id").expect("eval H");

@@ -153,12 +153,15 @@ pub fn format_ukuran(bytes: i64) -> String {
     format!("{:.2} GB", mb / 1024.0).replace('.', ",")
 }
 
+/// Peta pembatalan per video: generasi tugas dan flag batal.
+type PetaBatal = Arc<Mutex<HashMap<String, (u64, Arc<AtomicBool>)>>>;
+
 pub struct OfflineManager {
     rt: Arc<tokio::runtime::Runtime>,
     state: Arc<AppState>,
     inner: Arc<Mutex<OfflineSnapshot>>,
     versi: Arc<AtomicU64>,
-    batal: Arc<Mutex<HashMap<String, (u64, Arc<AtomicBool>)>>>,
+    batal: PetaBatal,
     next_gen: Arc<AtomicU64>,
     sem: Arc<Semaphore>,
     dir: PathBuf,

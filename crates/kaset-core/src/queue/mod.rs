@@ -614,6 +614,10 @@ impl QueueManager {
     }
 
     /// Alias untuk [`Self::advance`].
+    ///
+    /// Nama `next` dipertahankan agar API publik tidak berubah; `QueueManager`
+    /// bukan `Iterator` dan tidak mengimplementasikan trait tersebut.
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Option<&QueueItem> {
         self.advance()
     }

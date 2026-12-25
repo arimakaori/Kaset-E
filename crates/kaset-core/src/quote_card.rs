@@ -618,6 +618,9 @@ fn wrap_text(
     lines
 }
 
+// Posisi, font, skala, teks, dan warna diteruskan terpisah agar pemanggil
+// tidak perlu membuat struct perantara untuk setiap baris gambar.
+#[allow(clippy::too_many_arguments)]
 fn draw_text(
     img: &mut RgbaImage,
     primary: &FontRef<'_>,

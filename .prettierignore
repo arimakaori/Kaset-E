@@ -6,4 +6,6 @@ src-tauri/migrations
 *.md
 # Landing page Next.js punya format sendiri
 website
+# Mockup HTML besar hasil ekspor desain; bukan kode aplikasi dan tidak dirapikan otomatis
+Claude outputs/
 

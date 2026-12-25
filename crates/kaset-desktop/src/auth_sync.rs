@@ -1563,11 +1563,13 @@ async fn sinkron_profil_dan_preferensi(
     } else if let Some(ref c_url) = cloud_avatar {
         let perlu_unduh = cached_url.as_deref() != Some(c_url.as_str())
             || !avatar_path().is_some_and(|p| p.is_file());
-        if perlu_unduh && auth_gen_aktif(gen) {
-            if unduh_avatar_untuk_gen(c_url, gen).await.is_ok() && auth_gen_aktif(gen) {
-                let _ = db::set_setting(db, "profil_avatar_cached_url", c_url);
-                let _ = db::set_setting(db, "profil_avatar_terkirim", c_url);
-            }
+        if perlu_unduh
+            && auth_gen_aktif(gen)
+            && unduh_avatar_untuk_gen(c_url, gen).await.is_ok()
+            && auth_gen_aktif(gen)
+        {
+            let _ = db::set_setting(db, "profil_avatar_cached_url", c_url);
+            let _ = db::set_setting(db, "profil_avatar_terkirim", c_url);
         }
     } else if let Some(google_url) = sesi.avatar_url.clone() {
         // Cloud belum punya avatar_url: kirim foto Google bawaan sekali.
