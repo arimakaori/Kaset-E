@@ -158,6 +158,15 @@ jobs:
         working-directory: android-native
         run: gradle compileReleaseKotlin assembleDebug --no-daemon --stacktrace
 
+      - name: Upload Debug APK (PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kaset-android-native-debug
+          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Prepare Release Keystore (fail-fast)
         if: github.event_name != 'pull_request'
         env:
