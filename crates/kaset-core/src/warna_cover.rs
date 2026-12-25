@@ -160,11 +160,15 @@ pub fn rgb_dominan<I: IntoIterator<Item = [u8; 3]>>(piksel: I) -> Option<[u8; 3]
         let h = (hi.atan2(hr) / TAU).rem_euclid(1.0);
         return Some(hsl_ke_rgb(h, 0.55, 0.45));
     }
-    if sn > 0 {
-        return Some([(sr / sn) as u8, (sg / sn) as u8, (sb / sn) as u8]);
+    if let (Some(r), Some(g), Some(b)) =
+        (sr.checked_div(sn), sg.checked_div(sn), sb.checked_div(sn))
+    {
+        return Some([r as u8, g as u8, b as u8]);
     }
-    if an > 0 {
-        return Some([(ar / an) as u8, (ag / an) as u8, (ab / an) as u8]);
+    if let (Some(r), Some(g), Some(b)) =
+        (ar.checked_div(an), ag.checked_div(an), ab.checked_div(an))
+    {
+        return Some([r as u8, g as u8, b as u8]);
     }
     None
 }
@@ -290,5 +294,18 @@ mod tests {
         assert!((r as i32 - 120).abs() <= 1);
         assert!((g as i32 - 60).abs() <= 2);
         assert!((b as i32 - 30).abs() <= 2);
+    }
+
+    #[test]
+    fn dominan_tanpa_piksel_mengembalikan_none() {
+        assert_eq!(rgb_dominan(std::iter::empty::<[u8; 3]>()), None);
+    }
+
+    #[test]
+    fn dominan_semua_piksel_ekstrem_tetap_rata_rata() {
+        assert_eq!(
+            rgb_dominan([[255, 255, 255], [0, 0, 0]]),
+            Some([127, 127, 127])
+        );
     }
 }

@@ -134,7 +134,7 @@ unsafe fn create_hicon_from_bgra(
     if color_bmp.is_null() {
         return std::ptr::null_mut();
     }
-    let mask_len = ((size as usize + 15) / 16) * 2 * (size as usize);
+    let mask_len = (size as usize).div_ceil(16) * 2 * (size as usize);
     let mask_bits = vec![0u8; mask_len];
     let mask_bmp = unsafe { CreateBitmap(size, size, 1, 1, mask_bits.as_ptr() as *const _) };
     if mask_bmp.is_null() {

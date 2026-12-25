@@ -527,9 +527,7 @@ impl Prosesor {
 
     /// Bersihkan ekor filter (setelah seek).
     pub fn reset_state(&mut self) {
-        for c in &mut self.state {
-            *c = [[0.0; 2]; BAND];
-        }
+        self.state.fill([[0.0; 2]; BAND]);
     }
 
     /// Paksa soft-limiter aktif selama sinyal masukan adalah hasil campuran.

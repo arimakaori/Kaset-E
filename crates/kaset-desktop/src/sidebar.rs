@@ -790,11 +790,7 @@ impl Root {
                                                 } else {
                                                     gpui::FontWeight::NORMAL
                                                 })
-                                                .text_color(if is_selected {
-                                                    theme::ink()
-                                                } else {
-                                                    theme::ink()
-                                                })
+                                                .text_color(theme::ink())
                                                 .child(SharedString::from(pl.name.clone())),
                                         )
                                         .when(is_yt_liked, |el| {

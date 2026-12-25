@@ -532,7 +532,7 @@ impl PagedSparseBuffer {
                 ));
             }
             if let Some(ref msg) = st.error {
-                return Err(std::io::Error::new(std::io::ErrorKind::Other, msg.clone()));
+                return Err(std::io::Error::other(msg.clone()));
             }
             if let Some(total) = st.total_len {
                 if *pos >= total {
@@ -977,6 +977,9 @@ fn probe_symphonia(ms: Box<dyn MediaSource>) -> Result<ProbedSymphonia, String> 
     })
 }
 
+// Parameter decoder dan buffer diteruskan terpisah agar pemanggil tidak perlu
+// membuat struct perantara di setiap paket audio.
+#[allow(clippy::too_many_arguments)]
 fn decode_packet_into(
     format: &mut dyn symphonia::core::formats::FormatReader,
     decoder: &mut dyn symphonia::core::codecs::Decoder,

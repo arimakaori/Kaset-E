@@ -331,6 +331,8 @@ fn render_transport(
 
 /// Area baca lirik layar penuh dengan rel durasi 4px, fokus 3-tingkat,
 /// timecode hover tipis, serta jeda instrumental intro & tengah lagu.
+// Ukuran font dan posisi lirik dihitung di pemanggil agar layout tetap satu sumber.
+#[allow(clippy::too_many_arguments)]
 fn render_lyrics_stage(
     root: &Root,
     pal: theme::LirikPalette,
