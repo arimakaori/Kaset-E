@@ -412,10 +412,17 @@ class KasetAppModel(
     }
 
     fun toggleSuka(track: AndroidTrack) {
+        val sebelum = track.videoId in likedIds
+        // Optimis: ikon hati dan menu Suka/Hapus dari suka langsung sinkron.
+        likedIds = if (sebelum) likedIds - track.videoId else likedIds + track.videoId
         scope.launch {
-            val baru = repo.toggleLike(track) ?: return@launch
+            val baru = repo.toggleLike(track)
+            if (baru == null) {
+                // Gagal simpan: kembalikan keadaan semula.
+                likedIds = if (sebelum) likedIds + track.videoId else likedIds - track.videoId
+                return@launch
+            }
             if (baru) repo.recordSeasonalInteraction()
-            likedIds = if (baru) likedIds + track.videoId else likedIds - track.videoId
             val suka = repo.liked()
             likedTracks = suka
             likedIds = suka.map { it.videoId }.toSet()

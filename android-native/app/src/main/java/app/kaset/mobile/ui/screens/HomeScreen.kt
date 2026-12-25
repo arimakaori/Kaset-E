@@ -315,7 +315,7 @@ fun HomeScreen(
                                 }
                                 IconBtn(
                                     KasetIcons.More,
-                                    "Aksi lagu",
+                                    I18n.t("AksiLagu"),
                                     { menuTrack = t },
                                     tint = KasetInkMuted,
                                     size = 40.dp,
@@ -416,6 +416,7 @@ fun HomeScreen(
             onHapusUnduhan = aksiBatal,
             onRelated = { onOpenRelated(menu) },
             onArtis = { model.bukaArtis(menu.artist) },
+            laguAktif = state.videoId == menu.videoId,
         )
     }
 
