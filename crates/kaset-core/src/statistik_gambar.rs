@@ -4,7 +4,15 @@
 //! Logika pemilihan data (KPI, aktivitas harian, jam sibuk, 10 lagu teratas,
 //! nama berkas, tanggal lokal) murni dan diuji di sini. Render memakai font
 //! yang sudah tertanam di biner (`assets/fonts`) plus fallback font sistem OS
-//! untuk aksara CJK/Korea/aksen/emoji, tanpa dependensi atau aset baru.
+//! untuk aksara CJK/Korea/aksen, tanpa dependensi atau aset baru.
+//!
+//! Perilaku glyph yang tidak tersedia: karakter yang tidak punya glyph di font
+//! primer maupun font fallback mana pun **dilewati** (maju dengan lebar netral,
+//! tanpa menggambar apa pun) sehingga tidak pernah muncul kotak kosong atau
+//! glyph `.notdef`. Emoji digambar monokrom bila font fallback outline (mis.
+//! Segoe UI Symbol / Microsoft YaHei) menyediakan glyph-nya; font emoji bitmap
+//! berwarna seperti Segoe UI Emoji tidak punya outline untuk `ab_glyph` dan
+//! glyph-nya dilewati.
 
 use std::collections::HashMap;
 use std::io::Cursor;
@@ -181,23 +189,35 @@ pub fn format_tanggal_lokal(tahun: i32, bulan: u32, hari: u32, bahasa: Bahasa) -
     }
 }
 
-/// Kata kunci rentang untuk nama berkas.
-pub fn slug_rentang(rentang: Rentang) -> &'static str {
-    match rentang {
-        Rentang::Hari => "24jam",
-        Rentang::Minggu => "minggu",
-        Rentang::Bulan => "bulan",
-        Rentang::Tahun => "tahun",
-        Rentang::Semua => "semua",
+/// Kata kunci rentang untuk nama berkas, mengikuti bahasa aplikasi.
+/// ID: `24jam/minggu/bulan/tahun/semua`; EN: `24h/week/month/year/all`.
+pub fn slug_rentang(rentang: Rentang, bahasa: Bahasa) -> &'static str {
+    match (rentang, bahasa) {
+        (Rentang::Hari, Bahasa::Id) => "24jam",
+        (Rentang::Minggu, Bahasa::Id) => "minggu",
+        (Rentang::Bulan, Bahasa::Id) => "bulan",
+        (Rentang::Tahun, Bahasa::Id) => "tahun",
+        (Rentang::Semua, Bahasa::Id) => "semua",
+        (Rentang::Hari, Bahasa::En) => "24h",
+        (Rentang::Minggu, Bahasa::En) => "week",
+        (Rentang::Bulan, Bahasa::En) => "month",
+        (Rentang::Tahun, Bahasa::En) => "year",
+        (Rentang::Semua, Bahasa::En) => "all",
     }
 }
 
-/// Nama berkas `Kaset-Stats-<rentang>-<YYYY-MM-DD>.png` (tanggal lokal).
-pub fn nama_berkas(rentang: Rentang, offset_menit: i32, sekarang_ms: i64) -> String {
+/// Nama berkas `Kaset-Stats-<rentang>-<YYYY-MM-DD>.png` (tanggal lokal, slug
+/// rentang mengikuti bahasa aplikasi).
+pub fn nama_berkas(
+    rentang: Rentang,
+    bahasa: Bahasa,
+    offset_menit: i32,
+    sekarang_ms: i64,
+) -> String {
     let (y, m, d) = tanggal_lokal(sekarang_ms, offset_menit);
     format!(
         "Kaset-Stats-{}-{y:04}-{m:02}-{d:02}.png",
-        slug_rentang(rentang)
+        slug_rentang(rentang, bahasa)
     )
 }
 
@@ -342,7 +362,7 @@ pub fn bangun(
         judul: t(Kunci::StatGambarJudul).to_string(),
         tanggal_label,
         rentang_label: label_rentang(rentang, bahasa).to_string(),
-        nama_berkas: nama_berkas(rentang, offset_menit, sekarang_ms),
+        nama_berkas: nama_berkas(rentang, bahasa, offset_menit, sekarang_ms),
         kpi,
         per_hari,
         per_jam,
@@ -974,25 +994,39 @@ mod tests {
             format_tanggal_lokal(2026, 12, 25, Bahasa::En),
             "DECEMBER 25, 2026"
         );
+        // Nama berkas mengikuti bahasa aplikasi (ID vs EN) dan dikunci tes.
+        for (rentang, slug) in [
+            (Rentang::Hari, "24jam"),
+            (Rentang::Minggu, "minggu"),
+            (Rentang::Bulan, "bulan"),
+            (Rentang::Tahun, "tahun"),
+            (Rentang::Semua, "semua"),
+        ] {
+            assert_eq!(
+                nama_berkas(rentang, Bahasa::Id, 0, SEKARANG),
+                format!("Kaset-Stats-{slug}-2026-12-25.png")
+            );
+        }
+        for (rentang, slug) in [
+            (Rentang::Hari, "24h"),
+            (Rentang::Minggu, "week"),
+            (Rentang::Bulan, "month"),
+            (Rentang::Tahun, "year"),
+            (Rentang::Semua, "all"),
+        ] {
+            assert_eq!(
+                nama_berkas(rentang, Bahasa::En, 0, SEKARANG),
+                format!("Kaset-Stats-{slug}-2026-12-25.png")
+            );
+        }
+        // Tanggal tetap mengikuti zona waktu lokal, bukan bahasa.
         assert_eq!(
-            nama_berkas(Rentang::Hari, 0, SEKARANG),
-            "Kaset-Stats-24jam-2026-12-25.png"
+            nama_berkas(Rentang::Hari, Bahasa::En, 7 * 60, SEKARANG),
+            "Kaset-Stats-24h-2026-12-25.png"
         );
         assert_eq!(
-            nama_berkas(Rentang::Semua, 7 * 60, SEKARANG),
-            "Kaset-Stats-semua-2026-12-25.png"
-        );
-        assert_eq!(
-            nama_berkas(Rentang::Minggu, 0, SEKARANG),
-            "Kaset-Stats-minggu-2026-12-25.png"
-        );
-        assert_eq!(
-            nama_berkas(Rentang::Bulan, 0, SEKARANG),
-            "Kaset-Stats-bulan-2026-12-25.png"
-        );
-        assert_eq!(
-            nama_berkas(Rentang::Tahun, 0, SEKARANG),
-            "Kaset-Stats-tahun-2026-12-25.png"
+            nama_berkas(Rentang::Semua, Bahasa::Id, -8 * 60, SEKARANG),
+            "Kaset-Stats-semua-2026-12-24.png"
         );
     }
 
@@ -1155,5 +1189,30 @@ mod tests {
         let img = image::load_from_memory(&png).unwrap();
         assert_eq!(img.width(), GAMBAR_LEBAR);
         assert!(png.len() > 10_000);
+    }
+
+    #[test]
+    fn glyph_tidak_dikenal_dilewati_tanpa_kotak() {
+        // U+10FFFF tidak ada di font mana pun: tidak boleh menggambar apa pun
+        // (bukan kotak `.notdef`), hanya maju ruang kosong.
+        let mut polos = Kanvas::baru(240, 80).unwrap();
+        polos.teks(JenisFont::Body, 36.0, 12, 12, "A", INK);
+        let mut asing = Kanvas::baru(240, 80).unwrap();
+        asing.teks(JenisFont::Body, 36.0, 12, 12, "A\u{10FFFF}", INK);
+        assert_eq!(polos.img.as_raw(), asing.img.as_raw());
+
+        let mut kosong = Kanvas::baru(240, 80).unwrap();
+        kosong.teks(JenisFont::Body, 36.0, 12, 12, "\u{10FFFF}", INK);
+        let latar = Kanvas::baru(240, 80).unwrap();
+        assert_eq!(kosong.img.as_raw(), latar.img.as_raw());
+    }
+
+    #[test]
+    fn nama_berkas_bangun_mengikuti_bahasa() {
+        let st = statistik_contoh();
+        let id = bangun(&st, Rentang::Minggu, Bahasa::Id, 0, SEKARANG);
+        let en = bangun(&st, Rentang::Minggu, Bahasa::En, 0, SEKARANG);
+        assert_eq!(id.nama_berkas, "Kaset-Stats-minggu-2026-12-25.png");
+        assert_eq!(en.nama_berkas, "Kaset-Stats-week-2026-12-25.png");
     }
 }

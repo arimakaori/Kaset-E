@@ -584,7 +584,7 @@ mod tests {
         assert!(png.bytes.len() > 5_000);
 
         let en = h.export_stats_png("week".into(), "en".into()).unwrap();
-        assert!(en.file_name.starts_with("Kaset-Stats-minggu-"));
+        assert!(en.file_name.starts_with("Kaset-Stats-week-"));
         assert_eq!(&en.bytes[..4], b"\x89PNG");
     }
 

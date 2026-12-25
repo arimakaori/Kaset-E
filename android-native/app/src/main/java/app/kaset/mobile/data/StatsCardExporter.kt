@@ -9,9 +9,27 @@ import java.io.FileOutputStream
 /**
  * Menulis PNG statistik hasil `kaset-core` ke cache aplikasi lalu membagikannya
  * lewat Android Share Sheet (tanpa izin penyimpanan tambahan). Nama berkas
- * mengikuti `Kaset-Stats-<rentang>-<tanggal>.png` dari core.
+ * mengikuti `Kaset-Stats-<rentang>-<tanggal>.png` dari core (slug mengikuti
+ * bahasa aplikasi).
+ *
+ * Cache `cache/stats` dibersihkan setiap ekspor baru supaya berkas lama tidak
+ * menumpuk. Semua kegagalan I/O, FileProvider, atau Share Sheet dibungkus
+ * `Result` sehingga pemanggil bisa menampilkan pesan galat tanpa crash; bila
+ * penulisan gagal di tengah jalan, berkas parsial dihapus.
  */
 object StatsCardExporter {
+    private fun dirStats(context: Context): File = File(context.cacheDir, "stats")
+
+    /** Hapus semua berkas ekspor statistik lama dari cache. Tidak pernah melempar. */
+    fun bersihkanCache(context: Context) {
+        runCatching {
+            val dir = dirStats(context)
+            if (dir.isDirectory) {
+                dir.listFiles()?.forEach { it.delete() }
+            }
+        }
+    }
+
     fun share(
         context: Context,
         fileName: String,
@@ -21,9 +39,29 @@ object StatsCardExporter {
         require(fileName.endsWith(".png") && !fileName.contains('/') && !fileName.contains('\\')) {
             "nama berkas statistik tidak valid"
         }
-        val dir = File(context.cacheDir, "stats").apply { mkdirs() }
+        require(
+            bytes.size > 8 &&
+                bytes[0] == 0x89.toByte() &&
+                bytes[1] == 0x50.toByte() &&
+                bytes[2] == 0x4E.toByte() &&
+                bytes[3] == 0x47.toByte(),
+        ) { "data gambar statistik tidak valid" }
+
+        val dir = dirStats(context)
+        if (!dir.isDirectory && !dir.mkdirs() && !dir.isDirectory) {
+            error("gagal membuat folder cache statistik")
+        }
+        // Ekspor baru menggantikan berkas lama; tidak ada penumpukan cache.
+        bersihkanCache(context)
+
         val file = File(dir, fileName)
-        FileOutputStream(file).use { it.write(bytes) }
+        try {
+            FileOutputStream(file).use { it.write(bytes) }
+        } catch (t: Throwable) {
+            runCatching { file.delete() }
+            throw t
+        }
+
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",

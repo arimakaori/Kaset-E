@@ -172,7 +172,6 @@ fn fallback_font_bytes() -> &'static [Vec<u8>] {
             r"C:\Windows\Fonts\msyh.ttc",
             r"C:\Windows\Fonts\segoeui.ttf",
             r"C:\Windows\Fonts\seguisym.ttf",
-            r"C:\Windows\Fonts\seguiemj.ttf",
         ];
         #[cfg(target_os = "macos")]
         let candidates = [
@@ -537,6 +536,13 @@ fn draw_corner_brackets(
     fill_rect(img, x + w - t, y + h - len, t, len, color);
 }
 
+/// Pilih font pertama yang punya glyph untuk `ch`. Mengembalikan `None` bila
+/// tak satu pun font punya glyph tersebut; `measure_text` dan `draw_text`
+/// **melewati** karakter itu (maju dengan lebar netral tetap, tanpa menggambar
+/// apa pun), jadi tidak pernah muncul kotak kosong atau glyph `.notdef`.
+/// Emoji digambar monokrom bila font fallback outline (mis. Segoe UI Symbol)
+/// menyediakan glyph-nya; font emoji bitmap berwarna (Segoe UI Emoji) tidak
+/// punya outline yang bisa diraster `ab_glyph`, sehingga glyph-nya dilewati.
 fn pick_font<'a>(
     ch: char,
     primary: &'a FontRef<'a>,
@@ -637,6 +643,9 @@ fn wrap_text(
     lines
 }
 
+/// Gambar `text` di `(x, y)`. Karakter kontrol dilewati; karakter yang tidak
+/// punya glyph di font primer maupun fallback dilewati dengan maju `px * 0.45`
+/// (tanpa kotak/placeholder). `measure_text` memakai lebar netral `px * 0.5`.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_text(
     img: &mut RgbaImage,
