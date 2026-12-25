@@ -105,3 +105,4 @@ Proyek pribadi/edukasi. Tidak berafiliasi dengan Google, YouTube, atau YouTube M
 ## Lisensi
 
 MIT — lihat [LICENSE](LICENSE).
+
