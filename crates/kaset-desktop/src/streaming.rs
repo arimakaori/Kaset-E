@@ -171,6 +171,9 @@ impl Root {
         if self.lyrics_open || self.lyrics_fullscreen || (self.panel_open && self.right_now_playing)
         {
             self.muat_lirik(track, cx);
+        } else if self.mini.is_some() && self.mini_lyrics {
+            // Mini-player: hanya cache lokal, tanpa memicu request lirik baru.
+            self.muat_lirik_lokal(track, cx);
         }
 
         if let ActiveView::Playlist(id) = self.view {

@@ -36,6 +36,16 @@ pub struct ParsedLyrics {
     pub lines: Vec<LyricLine>,
 }
 
+/// Pilihan baris untuk tampilan lirik ringkas dua baris (mini-player):
+/// baris aktif + baris berikutnya.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CompactLines {
+    /// Baris aktif yang punya teks; `None` bila belum mulai/teks kosong.
+    pub active: Option<usize>,
+    /// Baris berikutnya yang punya teks setelah posisi aktif.
+    pub next: Option<usize>,
+}
+
 impl ParsedLyrics {
     /// Mencari indeks baris lirik aktif untuk `current_pos_ms` tertentu
     /// dengan memperhitungkan `user_offset_ms` tambahan.
@@ -66,6 +76,30 @@ impl ParsedLyrics {
         } else {
             None
         }
+    }
+
+    /// Pilih baris aktif dan berikutnya untuk strip lirik ringkas.
+    ///
+    /// - Lirik tidak tersinkron/kosong: keduanya `None` (tidak memalsukan posisi).
+    /// - Baris berteks kosong (mis. penanda instrumental) dilewati: `active`
+    ///   mundur ke baris berteks terakhir, `next` maju ke baris berteks berikutnya.
+    /// - Sebelum baris pertama: `active` `None`, `next` baris berteks pertama.
+    pub fn compact_lines(&self, current_pos_ms: i64, user_offset_ms: i64) -> CompactLines {
+        if !self.is_synced || self.lines.is_empty() {
+            return CompactLines::default();
+        }
+        let isi = |i: usize| !self.lines[i].text.trim().is_empty();
+        let pos = self.active_index(current_pos_ms, user_offset_ms);
+        let active = match pos {
+            Some(i) if isi(i) => Some(i),
+            Some(i) => (0..i).rev().find(|&j| isi(j)),
+            None => None,
+        };
+        let next = match pos {
+            Some(i) => ((i + 1)..self.lines.len()).find(|&j| isi(j)),
+            None => (0..self.lines.len()).find(|&j| isi(j)),
+        };
+        CompactLines { active, next }
     }
 }
 
@@ -351,5 +385,107 @@ mod tests {
 
         // Dengan offset pengguna +1000ms (+1 detik lebih maju)
         assert_eq!(parsed.active_index(1000, 1000), Some(0)); // 1000 + 1000 = 2000ms
+    }
+
+    #[test]
+    fn test_compact_lines_bounds_and_offset() {
+        let lrc = "[00:02.00]Line 1\n[00:05.00]Line 2\n[00:09.00]Line 3";
+        let parsed = parse_lrc(lrc);
+
+        // Sebelum baris pertama: belum ada aktif, berikutnya baris pertama.
+        assert_eq!(
+            parsed.compact_lines(1000, 0),
+            CompactLines {
+                active: None,
+                next: Some(0)
+            }
+        );
+        // Tepat di batas baris.
+        assert_eq!(
+            parsed.compact_lines(2000, 0),
+            CompactLines {
+                active: Some(0),
+                next: Some(1)
+            }
+        );
+        assert_eq!(
+            parsed.compact_lines(5000, 0),
+            CompactLines {
+                active: Some(1),
+                next: Some(2)
+            }
+        );
+        // Baris terakhir: tidak ada berikutnya.
+        assert_eq!(
+            parsed.compact_lines(9000, 0),
+            CompactLines {
+                active: Some(2),
+                next: None
+            }
+        );
+        // Offset pengguna +1000ms memajukan lirik 1 detik.
+        assert_eq!(
+            parsed.compact_lines(1000, 1000),
+            CompactLines {
+                active: Some(0),
+                next: Some(1)
+            }
+        );
+        // Offset negatif menahan lirik.
+        assert_eq!(
+            parsed.compact_lines(2500, -1000),
+            CompactLines {
+                active: None,
+                next: Some(0)
+            }
+        );
+    }
+
+    #[test]
+    fn test_compact_lines_skips_blank_text() {
+        // Baris bertimestamp tetapi teksnya kosong = jeda instrumental.
+        let lrc = "[00:01.00]Intro\n[00:03.00]\n[00:05.00]   \n[00:07.00]Verse";
+        let parsed = parse_lrc(lrc);
+        assert!(parsed.is_synced);
+        assert_eq!(parsed.lines.len(), 4);
+
+        // Di baris kosong: aktif tetap baris berisi terakhir, berikutnya lewati kosong.
+        assert_eq!(
+            parsed.compact_lines(4000, 0),
+            CompactLines {
+                active: Some(0),
+                next: Some(3)
+            }
+        );
+        // Sebelum baris berisi pertama (baris pertama kosong).
+        let leading_blank = parse_lrc("[00:01.00]\n[00:03.00]First");
+        assert_eq!(
+            leading_blank.compact_lines(2000, 0),
+            CompactLines {
+                active: None,
+                next: Some(1)
+            }
+        );
+        // Semua baris kosong: tidak ada yang ditampilkan.
+        let all_blank = parse_lrc("[00:01.00]\n[00:03.00]   ");
+        assert_eq!(all_blank.compact_lines(5000, 0), CompactLines::default());
+    }
+
+    #[test]
+    fn test_compact_lines_unsynced_and_offset_tag() {
+        // Lirik polos non-sinkron tidak boleh dianggap punya baris aktif.
+        let plain = parse_lrc("Baris satu\nBaris dua");
+        assert_eq!(plain.compact_lines(10_000, 0), CompactLines::default());
+
+        // Tag offset bawaan file ikut dihitung.
+        let with_tag = parse_lrc("[offset:+1000]\n[00:05.00]A\n[00:07.00]B");
+        // 4000 + 1000 = 5000 -> baris A aktif.
+        assert_eq!(
+            with_tag.compact_lines(4000, 0),
+            CompactLines {
+                active: Some(0),
+                next: Some(1)
+            }
+        );
     }
 }
