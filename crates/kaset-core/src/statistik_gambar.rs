@@ -253,7 +253,11 @@ fn label_rentang(rentang: Rentang, bahasa: Bahasa) -> &'static str {
     i18n::teks(bahasa, kunci)
 }
 
-/// Durasi ringkas untuk nilai KPI: `12j 34m` (ID) / `12h 34m` (EN).
+/// Durasi ringkas untuk nilai KPI, mengikuti formatter layar Statistik Android:
+/// `12j 34m` / `12h 34m`, `3m 5dtk` / `3m 5s`, dan `0m 31dtk` / `0m 31s`.
+/// Detik tidak dipadding nol dan menit pada jam tidak dipadding nol, sama
+/// seperti `fmtDur` di `StatsScreen.kt`. Durasi di bawah satu menit tetap
+/// menampilkan detik (bukan `0m`).
 pub fn format_durasi(ms: i64, bahasa: Bahasa) -> String {
     let detik = ms.max(0) / 1000;
     let jam = detik / 3600;
@@ -262,20 +266,16 @@ pub fn format_durasi(ms: i64, bahasa: Bahasa) -> String {
     match bahasa {
         Bahasa::Id => {
             if jam > 0 {
-                format!("{jam}j {menit:02}m")
-            } else if menit > 0 {
-                format!("{menit}m {sisa:02}dtk")
+                format!("{jam}j {menit}m")
             } else {
-                "0m".to_string()
+                format!("{menit}m {sisa}dtk")
             }
         }
         Bahasa::En => {
             if jam > 0 {
-                format!("{jam}h {menit:02}m")
-            } else if menit > 0 {
-                format!("{menit}m {sisa:02}s")
+                format!("{jam}h {menit}m")
             } else {
-                "0m".to_string()
+                format!("{menit}m {sisa}s")
             }
         }
     }
@@ -1095,7 +1095,10 @@ mod tests {
         assert!(spek.per_hari.is_empty());
         assert!(spek.lagu_teratas.is_empty());
         assert_eq!(spek.per_jam.len(), 24);
-        assert!(spek.kpi.iter().all(|k| k.nilai == "0" || k.nilai == "0m"));
+        assert!(spek
+            .kpi
+            .iter()
+            .all(|k| k.nilai == "0" || k.nilai == "0m 0dtk"));
     }
 
     #[test]
@@ -1226,6 +1229,31 @@ mod tests {
         kosong.teks(JenisFont::Body, 36.0, 12, 12, "\u{10FFFF}", INK);
         let latar = Kanvas::baru(240, 80).unwrap();
         assert_eq!(kosong.img.as_raw(), latar.img.as_raw());
+    }
+
+    #[test]
+    fn format_durasi_id_dan_en_mengikuti_layar() {
+        let kasus = [
+            (0_i64, "0m 0dtk", "0m 0s"),
+            (25_000, "0m 25dtk", "0m 25s"),
+            (59_000, "0m 59dtk", "0m 59s"),
+            (60_000, "1m 0dtk", "1m 0s"),
+            (61_000, "1m 1dtk", "1m 1s"),
+            // 3 menit 5 detik: tanpa padding nol, sama seperti layar aplikasi.
+            (185_000, "3m 5dtk", "3m 5s"),
+            (3_599_000, "59m 59dtk", "59m 59s"),
+            (3_600_000, "1j 0m", "1h 0m"),
+            // Lebih dari satu jam: detik dilepas, menit tanpa padding nol.
+            (3_725_000, "1j 2m", "1h 2m"),
+            (7_325_000, "2j 2m", "2h 2m"),
+        ];
+        for (ms, id, en) in kasus {
+            assert_eq!(format_durasi(ms, Bahasa::Id), id, "ID {ms} ms");
+            assert_eq!(format_durasi(ms, Bahasa::En), en, "EN {ms} ms");
+        }
+        // Nilai negatif dijepit ke nol, tetap menampilkan detik.
+        assert_eq!(format_durasi(-5_000, Bahasa::Id), "0m 0dtk");
+        assert_eq!(format_durasi(-5_000, Bahasa::En), "0m 0s");
     }
 
     #[test]
