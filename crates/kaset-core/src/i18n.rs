@@ -177,6 +177,11 @@ pub enum Kunci {
     StatGambarHariTerakhir,
     StatGambarPutaranKata,
     StatGambarBagikan,
+    StatGambarBagikanAksi,
+    StatGambarDisimpanGaleri,
+    StatGambarGagalGaleri,
+    StatGambarGaleriTakDidukung,
+    StatGambarGagalBagikan,
     StatGambarTanpaAktivitas,
 }
 
@@ -285,6 +290,11 @@ pub const SEMUA: &[Kunci] = &[
     Kunci::StatGambarHariTerakhir,
     Kunci::StatGambarPutaranKata,
     Kunci::StatGambarBagikan,
+    Kunci::StatGambarBagikanAksi,
+    Kunci::StatGambarDisimpanGaleri,
+    Kunci::StatGambarGagalGaleri,
+    Kunci::StatGambarGaleriTakDidukung,
+    Kunci::StatGambarGagalBagikan,
     Kunci::StatGambarTanpaAktivitas,
 ];
 
@@ -451,6 +461,23 @@ pub fn teks(bahasa: Bahasa, kunci: Kunci) -> &'static str {
         (_, StatGambarHariTerakhir) => dua(bahasa, "30 HARI TERAKHIR", "LAST 30 DAYS"),
         (_, StatGambarPutaranKata) => dua(bahasa, "putaran", "plays"),
         (_, StatGambarBagikan) => dua(bahasa, "Bagikan gambar statistik", "Share statistics image"),
+        (_, StatGambarBagikanAksi) => dua(bahasa, "BAGIKAN", "SHARE"),
+        (_, StatGambarDisimpanGaleri) => dua(bahasa, "Disimpan ke Galeri", "Saved to Gallery"),
+        (_, StatGambarGagalGaleri) => dua(
+            bahasa,
+            "Gagal menyimpan ke Galeri",
+            "Failed to save to Gallery",
+        ),
+        (_, StatGambarGaleriTakDidukung) => dua(
+            bahasa,
+            "Penyimpanan Galeri butuh Android 10 atau lebih baru",
+            "Gallery saving requires Android 10 or newer",
+        ),
+        (_, StatGambarGagalBagikan) => dua(
+            bahasa,
+            "Gagal membagikan gambar statistik",
+            "Failed to share statistics image",
+        ),
         (_, StatGambarTanpaAktivitas) => dua(
             bahasa,
             "Tidak ada aktivitas dalam 30 hari terakhir",

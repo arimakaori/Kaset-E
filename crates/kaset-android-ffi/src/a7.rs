@@ -285,6 +285,19 @@ impl KasetCoreHandle {
         Ok(AndroidStatsPng { file_name, bytes })
     }
 
+    /// Pesan snackbar setelah gambar statistik berhasil disimpan ke Galeri.
+    /// Format lengkap (termasuk nama berkas) disusun di `kaset-core`.
+    pub fn format_pesan_stats_tersimpan(&self, nama_berkas: String) -> String {
+        let bahasa = i18n::muat(&self.state.db);
+        kaset_core::statistik_gambar::pesan_tersimpan_galeri(bahasa, &nama_berkas)
+    }
+
+    /// Pesan galat saat gambar statistik gagal disimpan ke Galeri.
+    pub fn format_pesan_stats_gagal_simpan(&self, alasan: String) -> String {
+        let bahasa = i18n::muat(&self.state.db);
+        kaset_core::statistik_gambar::pesan_gagal_simpan_galeri(bahasa, &alasan)
+    }
+
     /// Ekspor seluruh event mendengar (maks 2000 terbaru) ke JSON.
     pub fn export_stats_json(&self) -> Result<String, FfiError> {
         let ev = listen::ekspor_event(&self.state.db, 2000).map_err(FfiError::from)?;
@@ -586,6 +599,39 @@ mod tests {
         let en = h.export_stats_png("week".into(), "en".into()).unwrap();
         assert!(en.file_name.starts_with("Kaset-Stats-week-"));
         assert_eq!(&en.bytes[..4], b"\x89PNG");
+    }
+
+    #[test]
+    fn pesan_galeri_statistik_mengikuti_bahasa() {
+        let (_d, h) = handle();
+        h.set_language("id".into()).unwrap();
+        assert_eq!(
+            h.format_pesan_stats_tersimpan("Kaset-Stats-semua-2026-12-25.png".into()),
+            "Disimpan ke Galeri: Kaset-Stats-semua-2026-12-25.png"
+        );
+        assert_eq!(
+            h.format_pesan_stats_gagal_simpan("".into()),
+            "Gagal menyimpan ke Galeri"
+        );
+        assert_eq!(
+            h.format_pesan_stats_gagal_simpan("penyimpanan penuh".into()),
+            "Gagal menyimpan ke Galeri: penyimpanan penuh"
+        );
+
+        h.set_language("en".into()).unwrap();
+        assert_eq!(
+            h.format_pesan_stats_tersimpan("Kaset-Stats-all-2026-12-25.png".into()),
+            "Saved to Gallery: Kaset-Stats-all-2026-12-25.png"
+        );
+        assert_eq!(
+            h.format_pesan_stats_gagal_simpan("".into()),
+            "Failed to save to Gallery"
+        );
+        let kamus = h.get_i18n_strings("en".into());
+        assert_eq!(
+            kamus.get("StatGambarBagikanAksi").map(String::as_str),
+            Some("SHARE")
+        );
     }
 
     #[test]

@@ -221,6 +221,27 @@ pub fn nama_berkas(
     )
 }
 
+/// Pesan snackbar setelah gambar statistik tersimpan di Galeri Android.
+/// Murni supaya format ID/EN dan nama berkas diuji di core, bukan UI.
+pub fn pesan_tersimpan_galeri(bahasa: Bahasa, nama_berkas: &str) -> String {
+    format!(
+        "{}: {nama_berkas}",
+        i18n::teks(bahasa, Kunci::StatGambarDisimpanGaleri)
+    )
+}
+
+/// Pesan galat saat penyimpanan ke Galeri gagal. Alasan kosong/spasi hanya
+/// menampilkan pesan dasar; alasan non-kosong ditambahkan setelah titik dua.
+pub fn pesan_gagal_simpan_galeri(bahasa: Bahasa, alasan: &str) -> String {
+    let dasar = i18n::teks(bahasa, Kunci::StatGambarGagalGaleri);
+    let alasan = alasan.trim();
+    if alasan.is_empty() {
+        dasar.to_string()
+    } else {
+        format!("{dasar}: {alasan}")
+    }
+}
+
 fn label_rentang(rentang: Rentang, bahasa: Bahasa) -> &'static str {
     let kunci = match rentang {
         Rentang::Hari => Kunci::StatGambarRentangHari,
@@ -1214,5 +1235,39 @@ mod tests {
         let en = bangun(&st, Rentang::Minggu, Bahasa::En, 0, SEKARANG);
         assert_eq!(id.nama_berkas, "Kaset-Stats-minggu-2026-12-25.png");
         assert_eq!(en.nama_berkas, "Kaset-Stats-week-2026-12-25.png");
+    }
+
+    #[test]
+    fn pesan_galeri_statistik_id_dan_en() {
+        assert_eq!(
+            pesan_tersimpan_galeri(Bahasa::Id, "Kaset-Stats-semua-2026-12-25.png"),
+            "Disimpan ke Galeri: Kaset-Stats-semua-2026-12-25.png"
+        );
+        assert_eq!(
+            pesan_tersimpan_galeri(Bahasa::En, "Kaset-Stats-all-2026-12-25.png"),
+            "Saved to Gallery: Kaset-Stats-all-2026-12-25.png"
+        );
+        assert_eq!(
+            pesan_gagal_simpan_galeri(Bahasa::Id, "   "),
+            "Gagal menyimpan ke Galeri"
+        );
+        assert_eq!(
+            pesan_gagal_simpan_galeri(Bahasa::Id, " penyimpanan penuh "),
+            "Gagal menyimpan ke Galeri: penyimpanan penuh"
+        );
+        assert_eq!(
+            pesan_gagal_simpan_galeri(Bahasa::En, ""),
+            "Failed to save to Gallery"
+        );
+        assert_eq!(
+            pesan_gagal_simpan_galeri(Bahasa::En, "provider menolak"),
+            "Failed to save to Gallery: provider menolak"
+        );
+        // Nama berkas dari core tidak pernah diberi awalan tambahan.
+        let st = statistik_contoh();
+        let spek = bangun(&st, Rentang::Hari, Bahasa::Id, 0, SEKARANG);
+        assert_eq!(spek.nama_berkas, "Kaset-Stats-24jam-2026-12-25.png");
+        assert!(pesan_tersimpan_galeri(Bahasa::Id, &spek.nama_berkas)
+            .ends_with(": Kaset-Stats-24jam-2026-12-25.png"));
     }
 }
