@@ -179,7 +179,20 @@ fn fallback_font_bytes() -> &'static [Vec<u8>] {
             "/System/Library/Fonts/Hiragino Sans GB.ttc",
             "/System/Library/Fonts/AppleSDGothicNeo.ttc",
         ];
-        #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+        #[cfg(target_os = "android")]
+        let candidates = [
+            "/system/fonts/NotoSansCJK-Regular.ttc",
+            "/system/fonts/NotoSansCJKjp-Regular.otf",
+            "/system/fonts/NotoSansKR-Regular.otf",
+            "/system/fonts/NotoSansSC-Regular.otf",
+            "/system/fonts/DroidSansFallbackFull.ttf",
+            "/system/fonts/NotoSansSymbols-Regular-Subsetted.ttf",
+        ];
+        #[cfg(all(
+            not(target_os = "windows"),
+            not(target_os = "macos"),
+            not(target_os = "android")
+        ))]
         let candidates = [
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
             "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
@@ -195,7 +208,7 @@ fn fallback_font_bytes() -> &'static [Vec<u8>] {
     })
 }
 
-fn load_fallback_fonts() -> Vec<FontRef<'static>> {
+pub(crate) fn load_fallback_fonts() -> Vec<FontRef<'static>> {
     fallback_font_bytes()
         .iter()
         .filter_map(|b| {
@@ -523,6 +536,13 @@ fn draw_corner_brackets(
     fill_rect(img, x + w - t, y + h - len, t, len, color);
 }
 
+/// Pilih font pertama yang punya glyph untuk `ch`. Mengembalikan `None` bila
+/// tak satu pun font punya glyph tersebut; `measure_text` dan `draw_text`
+/// **melewati** karakter itu (maju dengan lebar netral tetap, tanpa menggambar
+/// apa pun), jadi tidak pernah muncul kotak kosong atau glyph `.notdef`.
+/// Emoji digambar monokrom bila font fallback outline (mis. Segoe UI Symbol)
+/// menyediakan glyph-nya; font emoji bitmap berwarna (Segoe UI Emoji) tidak
+/// punya outline yang bisa diraster `ab_glyph`, sehingga glyph-nya dilewati.
 fn pick_font<'a>(
     ch: char,
     primary: &'a FontRef<'a>,
@@ -534,7 +554,12 @@ fn pick_font<'a>(
     fallbacks.iter().find(|fb| fb.glyph_id(ch).0 != 0)
 }
 
-fn measure_text(primary: &FontRef<'_>, fallbacks: &[FontRef<'_>], px_size: f32, text: &str) -> f32 {
+pub(crate) fn measure_text(
+    primary: &FontRef<'_>,
+    fallbacks: &[FontRef<'_>],
+    px_size: f32,
+    text: &str,
+) -> f32 {
     let scale = PxScale::from(px_size);
     let mut w = 0.0f32;
     for ch in text.chars() {
@@ -618,7 +643,11 @@ fn wrap_text(
     lines
 }
 
-fn draw_text(
+/// Gambar `text` di `(x, y)`. Karakter kontrol dilewati; karakter yang tidak
+/// punya glyph di font primer maupun fallback dilewati dengan maju `px * 0.45`
+/// (tanpa kotak/placeholder). `measure_text` memakai lebar netral `px * 0.5`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_text(
     img: &mut RgbaImage,
     primary: &FontRef<'_>,
     fallbacks: &[FontRef<'_>],

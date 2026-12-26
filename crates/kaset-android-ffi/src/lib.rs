@@ -32,6 +32,7 @@ uniffi::setup_scaffolding!();
 pub mod a6;
 pub mod a7;
 pub mod audio;
+pub mod menu_lagu;
 pub mod seasonal;
 pub mod v130;
 

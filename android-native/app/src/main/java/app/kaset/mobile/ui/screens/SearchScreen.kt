@@ -245,7 +245,7 @@ fun SearchScreen(
                                     )
                                     IconBtn(
                                         KasetIcons.More,
-                                        "Aksi lagu",
+                                        I18n.t("AksiLagu"),
                                         { menuTrack = t },
                                         tint = KasetInkMuted,
                                         size = 34.dp,
@@ -310,6 +310,7 @@ fun SearchScreen(
             onHapusUnduhan = aksiBatal,
             onRelated = { onOpenRelated(menu) },
             onArtis = { model.bukaArtis(menu.artist) },
+            laguAktif = state.videoId == menu.videoId,
         )
     }
 

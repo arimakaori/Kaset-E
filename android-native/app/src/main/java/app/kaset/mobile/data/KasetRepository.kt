@@ -20,6 +20,7 @@ import app.kaset.mobile.kasetcore.AndroidPlaylist
 import app.kaset.mobile.kasetcore.AndroidSyncResult
 import app.kaset.mobile.kasetcore.AndroidDiagnostics
 import app.kaset.mobile.kasetcore.AndroidListeningStats
+import app.kaset.mobile.kasetcore.AndroidStatsPng
 import app.kaset.mobile.kasetcore.MonthlyRecapDto
 import app.kaset.mobile.kasetcore.RecapRemoteConfigDto
 import app.kaset.mobile.kasetcore.AndroidProfileInfo
@@ -456,6 +457,19 @@ class KasetRepository(context: Context) {
 
     suspend fun recapRemoteConfig(): RecapRemoteConfigDto? =
         io { it.getRecapRemoteConfig() }.getOrNull()
+
+    suspend fun exportStatsPng(range: String, lang: String): Result<AndroidStatsPng> =
+        io { it.exportStatsPng(range, lang) }
+
+    suspend fun formatPesanStatsTersimpan(nama: String): String =
+        io { it.formatPesanStatsTersimpan(nama) }.getOrElse {
+            "${app.kaset.mobile.ui.I18n.t("StatGambarDisimpanGaleri")}: $nama"
+        }
+
+    suspend fun formatPesanStatsGagalSimpan(alasan: String): String =
+        io { it.formatPesanStatsGagalSimpan(alasan) }.getOrElse {
+            app.kaset.mobile.ui.I18n.t("StatGambarGagalGaleri")
+        }
 
     suspend fun exportStatsJson(): Result<String> = io { it.exportStatsJson() }
 
