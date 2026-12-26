@@ -1363,6 +1363,7 @@ impl AudioEngine {
         let active_stream = Arc::new(Mutex::new(None::<Arc<PagedSparseBuffer>>));
         let aktif_bg = Arc::clone(&active_stream);
 
+        // Nama thread tetap agar mudah dikenali di log saat pengujian.
         std::thread::Builder::new()
             .name("kaset-audio".into())
             .spawn(move || {
