@@ -159,6 +159,7 @@ mod tests {
 
     #[test]
     fn preset_slider_dan_sfx_lewat_ffi() {
+        let _kunci = crate::uji::kunci_data();
         let dir = std::env::temp_dir().join(format!("kaset-ffi-audio-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();

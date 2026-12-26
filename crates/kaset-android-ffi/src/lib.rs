@@ -35,6 +35,29 @@ pub mod audio;
 pub mod seasonal;
 pub mod v130;
 
+/// Bantuan test: semua handle berbagi `paths::data_dir()` global.
+#[cfg(test)]
+pub(crate) mod uji {
+    use std::sync::{Mutex, MutexGuard, OnceLock};
+
+    static KUNCI: Mutex<()> = Mutex::new(());
+    static DATA_ROOT: OnceLock<tempfile::TempDir> = OnceLock::new();
+
+    /// Serialkan test yang menyentuh state global dan pasang folder data sekali.
+    ///
+    /// `paths::set_data_dir` memakai OnceLock, jadi folder pertama harus hidup
+    /// sampai proses selesai; folder per-test tetap dipakai untuk DB masing-masing.
+    pub(crate) fn kunci_data() -> MutexGuard<'static, ()> {
+        let kunci = KUNCI.lock().unwrap_or_else(|e| e.into_inner());
+        DATA_ROOT.get_or_init(|| {
+            let dir = tempfile::tempdir().expect("root data uji");
+            kaset_core::paths::set_data_dir(dir.path().to_path_buf());
+            dir
+        });
+        kunci
+    }
+}
+
 /// Batas panjang kata kunci, sama dengan jalur Tauri (`commands/search.rs`).
 const MAX_QUERY_LEN: usize = 256;
 
@@ -2881,6 +2904,7 @@ impl KasetCoreHandle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::uji::kunci_data;
 
     fn contoh_track() -> Track {
         Track {
@@ -2963,6 +2987,7 @@ mod tests {
 
     #[test]
     fn init_membuat_handle_dan_ping_membaca_db_kosong() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -2975,6 +3000,7 @@ mod tests {
 
     #[test]
     fn simpan_dan_muat_antrean_bolak_balik() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3003,6 +3029,7 @@ mod tests {
 
     #[test]
     fn crud_playlist_lewat_ffi() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3054,6 +3081,7 @@ mod tests {
 
     #[test]
     fn suka_dan_riwayat_lewat_ffi() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3121,8 +3149,7 @@ mod tests {
 
     #[test]
     fn callback_oauth_tanpa_pending_pkce_ditolak() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        kaset_core::paths::set_data_dir(dir.path().to_path_buf());
+        let _kunci = kunci_data();
         // Pastikan tidak ada auth_pkce.json aktif.
         assert!(ambil_pkce().is_none());
 
@@ -3134,6 +3161,7 @@ mod tests {
 
     #[test]
     fn status_auth_kosong_saat_belum_login() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3150,6 +3178,7 @@ mod tests {
 
     #[test]
     fn impor_csv_dari_string_membuat_playlist() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3180,6 +3209,7 @@ mod tests {
 
     #[test]
     fn lirik_kustom_disimpan_dan_dibaca_ulang() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3214,6 +3244,7 @@ mod tests {
 
     #[test]
     fn offset_lirik_disimpan_dan_mempengaruhi_record() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3248,6 +3279,7 @@ mod tests {
 
     #[test]
     fn hapus_lirik_menghilangkan_cache() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3267,6 +3299,7 @@ mod tests {
 
     #[test]
     fn riwayat_cari_lewat_ffi() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3305,6 +3338,7 @@ mod tests {
 
     #[test]
     fn smart_shuffle_menaruh_lagu_aktif_di_depan() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3344,6 +3378,7 @@ mod tests {
 
     #[test]
     fn record_listen_delta_menambah_statistik() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");
@@ -3381,6 +3416,7 @@ mod tests {
 
     #[test]
     fn youtube_liked_tanpa_sesi_mengembalikan_needs_reauth() {
+        let _kunci = kunci_data();
         let dir = tempfile::tempdir().expect("tempdir");
         let handle =
             KasetCoreHandle::init(dir.path().to_string_lossy().to_string()).expect("init handle");

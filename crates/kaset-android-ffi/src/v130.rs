@@ -385,6 +385,7 @@ mod tests {
 
     #[test]
     fn mode_filter_default_seimbang_dan_bisa_diubah() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let s = h.get_youtube_liked_filter();
         assert!(s.enabled);
@@ -405,6 +406,7 @@ mod tests {
 
     #[test]
     fn bersihkan_tanpa_playlist_liked_memberi_pesan_jelas() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let e = h.scan_non_music(String::new()).unwrap_err();
         assert!(e.to_string().contains("YouTube Liked"), "{e}");
@@ -413,6 +415,7 @@ mod tests {
 
     #[test]
     fn scan_bersihkan_dan_urungkan_lewat_ffi() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let db = &h.state.db;
         let musik = lagu("m1", "Lagu Bagus", "Penyanyi", 200_000);
@@ -469,6 +472,7 @@ mod tests {
 
     #[test]
     fn profil_artis_nama_kosong_ditolak() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         assert!(h.get_artist_profile("   ".to_string()).is_err());
         assert!(h.get_artist_profile("a".repeat(MAX_QUERY_LEN + 1)).is_err());
@@ -477,6 +481,7 @@ mod tests {
 
     #[test]
     fn profil_artis_lokal_instan_tanpa_jaringan() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         // Pustaka kosong: tetap profil valid, sumber "local", tanpa catatan galat.
         let p = h

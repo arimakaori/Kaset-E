@@ -493,6 +493,7 @@ mod tests {
 
     #[test]
     fn statistik_agregasi_ekspor_impor_reset() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let now = kaset_core::db::now_ms();
         for id in ["vidA", "vidB"] {
@@ -535,6 +536,7 @@ mod tests {
 
     #[test]
     fn import_statistik_json_rusak_ditolak() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let err = h.import_stats_json("{bukan json".into()).unwrap_err();
         assert!(err.to_string().contains("JSON"));
@@ -542,6 +544,7 @@ mod tests {
 
     #[test]
     fn bahasa_persist_dan_kamus_lengkap() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         assert_eq!(h.get_language(), "id");
         assert_eq!(h.set_language("en".into()).unwrap(), "en");
@@ -559,6 +562,7 @@ mod tests {
 
     #[test]
     fn profil_nama_dan_avatar() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let awal = h.get_profile_info();
         assert!(!awal.name.trim().is_empty());
@@ -583,6 +587,7 @@ mod tests {
 
     #[test]
     fn diagnostik_terisi() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let d = h.get_diagnostics();
         assert!(d.tracks >= 0);
@@ -594,6 +599,7 @@ mod tests {
 
     #[test]
     fn validasi_rilis_android_offline_tidak_panic() {
+        let _kunci = crate::uji::kunci_data();
         // Tanpa jaringan test tidak boleh panic; hasil boleh Ok atau Err.
         let (_d, h) = handle();
         match h.check_android_update("0.1.0".into()) {

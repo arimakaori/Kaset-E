@@ -631,6 +631,7 @@ mod tests {
 
     #[test]
     fn validasi_otp_menolak_input_rusak() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         // Tanpa Supabase pada build test, semua jalur berhenti di konfigurasi.
         let err = h.send_email_otp("bukan-email".into()).unwrap_err();
@@ -643,6 +644,7 @@ mod tests {
 
     #[test]
     fn bio_dan_mode_cover_bolak_balik() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let pl = isi_playlist(&h, "Malam", &["m1", "m2"]);
         assert_eq!(pl.description.as_deref(), Some("bio"));
@@ -663,6 +665,7 @@ mod tests {
 
     #[test]
     fn cover_kustom_dari_byte_png() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let pl = h.create_playlist("Cover".into()).expect("playlist");
         // PNG 1×1 transparan; core yang meng-crop/resize ke JPEG 512.
@@ -688,6 +691,7 @@ mod tests {
 
     #[test]
     fn mix_tiga_mode_dan_dedupe() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let a = isi_playlist(&h, "A", &["a1", "a2", "sama"]);
         let b = isi_playlist(&h, "B", &["b1", "sama", "b2"]);
@@ -723,6 +727,7 @@ mod tests {
 
     #[test]
     fn simpan_mix_menjadi_playlist_baru() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let a = isi_playlist(&h, "A", &["x1", "x2"]);
         let a2 = isi_playlist(&h, "A2", &["x1"]);
@@ -740,6 +745,7 @@ mod tests {
 
     #[test]
     fn parse_teks_dan_csv_gagal() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let csv = "Track Name,Artist Name(s),Album Name,Duration (ms)\n\
                    Satu,Artis,Album,200000\n\
@@ -764,6 +770,7 @@ mod tests {
 
     #[test]
     fn backup_json_round_trip() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         isi_playlist(&h, "Cadangan", &["c1", "c2"]);
         h.toggle_like(trk("c1")).expect("suka");
@@ -780,6 +787,7 @@ mod tests {
 
     #[test]
     fn impor_youtube_menolak_tautan_bukan_playlist() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let err = h
             .import_youtube_url("https://youtu.be/abc".into(), None)
@@ -789,6 +797,7 @@ mod tests {
 
     #[test]
     fn commit_impor_membuat_playlist_dari_track_terpilih() {
+        let _kunci = crate::uji::kunci_data();
         let (_d, h) = handle();
         let pl = h
             .import_commit_matched("Hasil".into(), vec![trk("i1"), trk("i2"), trk("i1")])
