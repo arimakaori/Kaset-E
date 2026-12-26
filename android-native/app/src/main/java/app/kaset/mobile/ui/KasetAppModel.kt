@@ -762,6 +762,14 @@ class KasetAppModel(
         scope.launch { selesai(repo.exportStatsPng(statsRentang, lang)) }
     }
 
+    /** Pesan snackbar simpan Galeri, disusun di `kaset-core` sesuai bahasa DB. */
+    suspend fun pesanStatistikTersimpan(nama: String): String =
+        repo.formatPesanStatsTersimpan(nama)
+
+    /** Pesan galat simpan Galeri, disusun di `kaset-core` sesuai bahasa DB. */
+    suspend fun pesanStatistikGagalSimpan(alasan: String): String =
+        repo.formatPesanStatsGagalSimpan(alasan)
+
     fun imporStatistik(json: String, selesai: (Result<UInt>) -> Unit = {}) {
         scope.launch {
             val r = repo.importStatsJson(json)

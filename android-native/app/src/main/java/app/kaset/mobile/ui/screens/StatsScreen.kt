@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +58,7 @@ import app.kaset.mobile.data.RecapCardExporter
 import app.kaset.mobile.data.StatsCardExporter
 import app.kaset.mobile.data.bacaTeks
 import app.kaset.mobile.kasetcore.AndroidListeningStats
+import app.kaset.mobile.kasetcore.AndroidStatsPng
 import app.kaset.mobile.kasetcore.AndroidTopTrack
 import app.kaset.mobile.kasetcore.AndroidTrack
 import app.kaset.mobile.kasetcore.MonthlyRecapDto
@@ -70,6 +75,7 @@ import app.kaset.mobile.ui.KasetAppModel
 import app.kaset.mobile.ui.KasetButton
 import app.kaset.mobile.ui.KasetChip
 import app.kaset.mobile.ui.KasetMotion
+import app.kaset.mobile.ui.KasetSnackbarHost
 import app.kaset.mobile.ui.Mono10
 import app.kaset.mobile.ui.Mono11
 import app.kaset.mobile.ui.PanelBox
@@ -101,6 +107,7 @@ fun StatsScreen(model: KasetAppModel, state: PlaybackUiState) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var konfirmReset by remember { mutableStateOf(false) }
     var modeArsip by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) {
         model.muatStatistik()
@@ -131,6 +138,18 @@ fun StatsScreen(model: KasetAppModel, state: PlaybackUiState) {
             .onFailure { model.laporGalat(it.message ?: "berkas tidak bisa dibaca") }
     }
 
+    fun bagikanStatistik(png: AndroidStatsPng) {
+        StatsCardExporter.share(
+            context = context,
+            fileName = png.fileName,
+            bytes = png.bytes,
+            chooserTitle = I18n.t("StatGambarBagikan", "Bagikan gambar statistik"),
+        ).onFailure {
+            model.laporGalat(it.message ?: I18n.t("StatGambarGagalBagikan", "Gagal membagikan gambar statistik"))
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
     ScreenFrame(
         header = {
             Spacer(Modifier.height(10.dp))
@@ -278,18 +297,22 @@ fun StatsScreen(model: KasetAppModel, state: PlaybackUiState) {
                     onClick = {
                         model.eksporStatistikPng { hasil ->
                             hasil.onSuccess { png ->
-                                StatsCardExporter.share(
-                                    context = context,
-                                    fileName = png.fileName,
-                                    bytes = png.bytes,
-                                    chooserTitle = I18n.t(
-                                        "StatGambarBagikan",
-                                        "Bagikan gambar statistik",
-                                    ),
-                                ).onFailure {
-                                    model.laporGalat(
-                                        it.message ?: I18n.t("GagalMenyimpan", "Gagal menyimpan"),
+                                scope.launch {
+                                    val simpan = withContextIo {
+                                        StatsCardExporter.simpanKeGaleri(context, png.fileName, png.bytes)
+                                    }
+                                    val pesan = if (simpan.isSuccess) {
+                                        model.pesanStatistikTersimpan(png.fileName)
+                                    } else {
+                                        model.pesanStatistikGagalSimpan(simpan.exceptionOrNull()?.message ?: "")
+                                    }
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    val aksi = snackbar.showSnackbar(
+                                        message = pesan,
+                                        actionLabel = I18n.t("StatGambarBagikanAksi", "BAGIKAN"),
+                                        duration = SnackbarDuration.Long,
                                     )
+                                    if (aksi == SnackbarResult.ActionPerformed) bagikanStatistik(png)
                                 }
                             }.onFailure { model.laporGalat(model.pesanError(it)) }
                         }
@@ -308,6 +331,15 @@ fun StatsScreen(model: KasetAppModel, state: PlaybackUiState) {
             }
             Spacer(Modifier.height(28.dp))
         }
+    }
+
+    KasetSnackbarHost(
+        snackbar,
+        Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(bottom = 72.dp),
+    )
     }
 
     if (konfirmReset) {

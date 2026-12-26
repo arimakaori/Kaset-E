@@ -461,6 +461,16 @@ class KasetRepository(context: Context) {
     suspend fun exportStatsPng(range: String, lang: String): Result<AndroidStatsPng> =
         io { it.exportStatsPng(range, lang) }
 
+    suspend fun formatPesanStatsTersimpan(nama: String): String =
+        io { it.formatPesanStatsTersimpan(nama) }.getOrElse {
+            "${app.kaset.mobile.ui.I18n.t("StatGambarDisimpanGaleri")}: $nama"
+        }
+
+    suspend fun formatPesanStatsGagalSimpan(alasan: String): String =
+        io { it.formatPesanStatsGagalSimpan(alasan) }.getOrElse {
+            app.kaset.mobile.ui.I18n.t("StatGambarGagalGaleri")
+        }
+
     suspend fun exportStatsJson(): Result<String> = io { it.exportStatsJson() }
 
     suspend fun importStatsJson(json: String): Result<UInt> = io { it.importStatsJson(json) }
